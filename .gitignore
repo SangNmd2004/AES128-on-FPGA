@@ -1,0 +1,33 @@
+# Quartus II
+db/
+incremental_db/
+output_files/
+simulation/
+greybox_tmp/
+*.qws
+*.rpt
+*.smsg
+*.summary
+*.jdi
+*.pin
+*.done
+*.sld
+*.sof
+*.pof
+*.qdf
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+
+# LaTeX
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

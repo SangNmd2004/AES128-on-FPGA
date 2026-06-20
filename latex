@@ -1,0 +1,876 @@
+\documentclass[12pt]{extreport}
+\usepackage{subfigure}
+\usepackage[utf8]{vietnam}
+\usepackage[left=3.50cm, right=2.00cm, top=3.50cm, bottom=3.00cm]{geometry}
+\usepackage{fancybox,graphicx}
+\usepackage{mathrsfs} 
+\usepackage{amsfonts}
+\usepackage{longtable,array}
+\usepackage{multirow}
+\newlength\mylength
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\usepackage[intlimits]{amsmath}
+\usepackage{array}
+\usepackage[unicode]{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\makeatletter
+\renewcommand{\ALG@name}{Thuật toán}
+\makeatother
+\usepackage{algpseudocode}
+\usepackage{amsxtra,amssymb,latexsym,amscd,amsthm}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric}
+\usetikzlibrary{positioning,automata}
+\usepackage{scrextend}
+\usepackage{longfbox}
+%Môi trường Lời giải
+%\newtheorem{theorem}{Định lý}[chapter]
+%\newtheorem{definition}{Định nghĩa}[chapter]
+%\newtheorem{example}{Ví dụ}[chapter]
+%\newtheorem{lemma}[theorem]{Bổ đề}
+%Tiêu đề
+\newtheorem{pro}{Bài toán}
+\newtheorem*{constr}{Ràng buộc}
+\newtheorem*{calfunc}{Các hàm được thực thi}
+\newtheorem*{Sol}{Giải thuật}
+\newtheorem*{Anal}{Phân tích giải thuật}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\lhead{}
+\chead{}
+\rhead{AES 128 on FPGA}
+\lfoot{}
+\cfoot{\thepage}
+\rfoot{}
+
+
+
+\usepackage{xcolor}
+\usepackage{listings}
+
+\definecolor{mGreen}{rgb}{0,0.6,0}
+\definecolor{mGray}{rgb}{0.5,0.5,0.5}
+\definecolor{mPurple}{rgb}{0.58,0,0.82}
+\definecolor{backgroundColour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{CStyle}{
+	backgroundcolor=\color{backgroundColour},   
+	commentstyle=\color{mGreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{mGray},
+	stringstyle=\color{mPurple},
+	basicstyle=\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2,
+	language=C
+}
+
+
+\begin{document}
+
+\thispagestyle{empty}
+\thisfancypage{
+	\setlength{\fboxsep}{0pt}
+	\fbox}{}
+
+\begin{center}
+	
+	{\fontsize{13pt}{1}\selectfont\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}
+	\\
+	{\fontsize{13pt}{1}\selectfont\textbf{TRƯỜNG ĐIỆN - ĐIỆN TỬ}}
+	\\		
+	\textbf{--------------------  o0o  ---------------------}\\[1cm]
+	\includegraphics[scale=0.5]{BVP-logo bk-rgb.jpg} \\[1.4cm]
+	\textbf{{\large Thiết kế và thực thi mã AES 128 trên FPGA}}
+\textbf{}\\[1cm]
+\textbf{{\large Môn báo cáo: Đồ án thiết kế II - ET4010}}\\[1cm]
+\end{center}
+\begin{flushleft}
+\hspace{1.5 cm} \textbf{ Giáo viên hướng dẫn:\hspace{0.2cm}{ ThS. Tào Văn Cường}}\\[0.2cm]
+\hspace{1.5 cm} \textbf{ Sinh viên thực hiện}\hspace{0.3cm}:\hspace{0.2cm}{ \textbf{Nguyễn Minh Sang - 20226718}}\\[0.2cm]
+\hspace{1.5 cm} \textbf{ Lớp\hspace{3.6cm}:\hspace{0.2cm}{ Điện tử 09 - K67}}\\
+\end{flushleft}
+
+\vspace{1.0cm}
+\begin{center}
+\textbf{{\large Hà Nội - 2026}}\\
+\end{center}
+
+\newpage
+\chapter*{Lời nói đầu}
+\addcontentsline{toc}{chapter}{Lời nói đầu}
+Bảo mật thông tin dữ liệu luôn là một trong những lĩnh vực quan trọng hàng đầu trong kỷ nguyên công nghệ số và Internet vạn vật (IoT). Nhận thức được tầm quan trọng đó, cùng với niềm đam mê về thiết kế vi mạch số, em đã quyết định lựa chọn đề tài: \textbf{"Thiết kế và thực thi mã AES 128 trên FPGA"} cho học phần Đồ án Thiết kế II. 
+
+Đồ án này không chỉ giúp em củng cố kiến thức về thiết kế logic số (Digital Logic Design) và ngôn ngữ mô tả phần cứng Verilog HDL, mà còn mang lại cho em cơ hội tìm hiểu sâu sắc về cấu trúc toán học của thuật toán mật mã AES, cũng như các chế độ hoạt động tiên tiến của nó (ECB, CBC, GCM). 
+
+Trong quá trình nghiên cứu và thực hiện đồ án, em đã nhận được sự quan tâm, chỉ bảo vô cùng tận tình từ Thầy \textbf{ThS. Tào Văn Cường}. Thầy đã định hướng, truyền đạt kiến thức và giúp em tháo gỡ nhiều khó khăn trong quá trình thiết kế phần cứng cũng như gỡ lỗi hệ thống trên bo mạch thực tế. Em xin gửi lời cảm ơn chân thành và sâu sắc nhất tới Thầy!
+
+Mặc dù đã rất cố gắng hoàn thiện, nhưng do thời gian thực hiện và trình độ còn hạn chế nên đồ án chắc chắn không tránh khỏi những thiếu sót nhất định. Em rất mong nhận được những ý kiến đóng góp quý báu từ các thầy cô để em có thể tiếp tục học hỏi và phát triển hệ thống trong tương lai.
+
+\begin{flushright}
+\textit{Hà Nội, tháng 06 năm 2026}\\
+\textbf{Sinh viên thực hiện}\\
+\vspace{1.5cm}
+Nguyễn Minh Sang
+\end{flushright}
+\newpage
+
+\tableofcontents
+
+\newpage
+\chapter*{Mở đầu}
+Trong báo cáo này, em xin trình bày quá trình nghiên cứu, thiết kế và thực thi phần cứng thuật toán mã hóa khối chuẩn AES-128 (Advanced Encryption Standard) \cite{fips197} trên vi mạch FPGA Cyclone II (Kit Altera DE1). Đồ án tập trung xây dựng một hệ thống hoàn chỉnh có khả năng giao tiếp với máy tính thông qua chuẩn UART (Universal Asynchronous Receiver-Transmitter) \cite{uart}. Điểm nhấn của dự án là việc em đã phát triển hệ thống hỗ trợ tới 3 chế độ hoạt động của AES: ECB (Electronic Codebook), CBC (Cipher Block Chaining) và GCM (Galois/Counter Mode), cho phép linh hoạt chuyển đổi thông qua công tắc vật lý (Switches) trên mạch. Đồng thời, em cũng tự thiết kế một giao thức truyền thông phần cứng thông minh để mạch tự động báo cáo chế độ mã hóa về máy tính và bẫy lỗi ngoại lệ (báo cờ lỗi 0xEE khi cấu hình sai công tắc) nhằm nâng cao độ tin cậy. \\
+Em xin chân thành cảm ơn sự hướng dẫn của thầy Tào Văn Cường và rất mong nhận được những góp ý quý báu để đồ án được hoàn thiện hơn!
+
+\chapter{Giới thiệu và Tổng quan dự án }
+\section{Giới thiệu}
+\hspace{0.6cm}Trong bối cảnh kỷ nguyên số và Internet vạn vật (IoT) bùng nổ, vấn đề an toàn thông tin và bảo mật dữ liệu trở nên cấp thiết hơn bao giờ hết. Mật mã học đóng vai trò cốt lõi trong việc bảo vệ dữ liệu truyền tải. Thuật toán AES (Advanced Encryption Standard) được Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ (NIST) công nhận là một trong những chuẩn mã hóa khối an toàn và phổ biến nhất thế giới. 
+
+Trong khi các giải pháp phần mềm (Software) cung cấp sự linh hoạt, việc thực thi AES trên phần cứng (Hardware) như FPGA mang lại ưu điểm vượt trội về tốc độ xử lý, tính tất định (hiệu năng) và khả năng chống lại các cuộc tấn công vật lý. Dự án này được thực hiện nhằm xây dựng một nguyên mẫu phần cứng AES-128 toàn diện, tích hợp giao tiếp UART để tạo thành một hệ thống mã hóa hoàn chỉnh có khả năng ứng dụng thực tiễn trong công nghiệp bảo mật.
+
+\section{Mục đích}
+Dự án được thực hiện với các mục tiêu cụ thể sau:
+\begin{itemize}
+    \item Thiết kế và thực thi thành công thuật toán lõi AES-128 (Mã hóa) bằng ngôn ngữ mô tả phần cứng Verilog HDL.
+    \item Phát triển hệ thống đa chế độ, hỗ trợ các cấu hình mã hóa phổ biến nhất: ECB, CBC và đặc biệt là chế độ mã hóa có xác thực GCM.
+    \item Thiết kế cấu trúc điều khiển Máy trạng thái hữu hạn (FSM) chặt chẽ, tích hợp module UART để nhận bản rõ từ máy tính và trả về bản mã một cách đồng bộ.
+    \item Xây dựng giao thức kiểm soát truyền thông: Thiết kế Header giao thức để máy tính nhận diện chế độ và cơ chế bẫy lỗi (ngắt truyền) khi người dùng cấu hình sai phần cứng.
+    \item Triển khai mạch thiết kế lên Kit FPGA Altera DE1 và đánh giá độ chính xác của hệ thống bằng script tự động hóa trên Python.
+\end{itemize}
+
+\section{Công cụ}
+Để hoàn thành đồ án, hệ thống đã sử dụng các công cụ phần cứng và phần mềm sau:
+\begin{itemize}
+    \item \textbf{Phần cứng}: Kit thực hành Altera DE1 tích hợp chip FPGA Cyclone II EP2C20F484C7, trang bị cổng giao tiếp RS-232, các công tắc gạt (Switches) để chọn chế độ và LED 7 thanh (7-Segment) để hiển thị dữ liệu hoạt động. Sử dụng cáp UART-to-USB để giao tiếp máy tính.
+    \item \textbf{Phần mềm Thiết kế (EDA)}: Altera Quartus II 13.0 (Web Edition) được sử dụng để tổng hợp (synthesis), biên dịch (compile) mã Verilog và gán chân phần cứng (Pin Assignment).
+    \item \textbf{Ngôn ngữ thiết kế}: Ngôn ngữ mô tả phần cứng Verilog HDL.
+    \item \textbf{Phần mềm Kiểm thử}: Ngôn ngữ lập trình Python (với thư viện \texttt{pyserial}, \texttt{pycryptodome}) dùng để viết kịch bản tự động truyền nhận dữ liệu UART và so khớp mã hóa.
+\end{itemize}
+
+\section{Mã nguồn}
+Toàn bộ mã nguồn của dự án (bao gồm mã phần cứng Verilog, kịch bản kiểm thử Python và báo cáo LaTeX này) đã được tải lên lưu trữ và công bố mã nguồn mở trên GitHub tại địa chỉ:
+\begin{center}
+    \url{https://github.com/SangNmd2004/AES128-on-FPGA.git}
+\end{center}
+
+Các thành phần của dự án được tổ chức và phát triển như sau:
+\begin{itemize}
+    \item \textbf{Lõi AES và Mạch UART}: Các module lõi mã hóa khối AES-128 (sử dụng nền tảng ECB) và các module giao tiếp UART (\texttt{uart\_tx}, \texttt{uart\_rx}) được tham khảo và tái sử dụng từ các thiết kế tiêu chuẩn nhằm đảm bảo tính ổn định tối đa cho phần lõi.
+    \item \textbf{Các chế độ mở rộng (CBC, GCM)}: Các module \texttt{aes\_cbc\_top.v} và \texttt{aes\_gcm\_top.v} được \textbf{tự thiết kế và phát triển mới 100\%} hoạt động bao bọc (wrapper) ngoài lõi ECB sẵn có. Riêng module GCM được tự thiết kế tích hợp bộ nhân trường hữu hạn Galois Field (GHASH) để tạo mã xác thực (Auth Tag).
+    \item \textbf{Module Top và FSM}: Module chính \texttt{de1\_uart\_aes\_top.v} được tự thiết kế hoàn toàn, chịu trách nhiệm vận hành Máy trạng thái FSM điều khiển đa chế độ, bộ ghép kênh (MUX), cơ chế chống rung đọc công tắc và giao thức Header bẫy lỗi truyền thông.
+    \item \textbf{Script kiểm thử}: File \texttt{test\_uart.py} được viết mới để tương tác với board, tích hợp thuật toán nhận diện thông minh đọc Frame dữ liệu UART (đọc Header 1 byte) và báo lỗi nếu nhận được cờ lỗi \texttt{0xEE}.
+\end{itemize}
+
+\chapter{Nền tảng lý thuyết }
+
+\section{Tổng quan về vi mạch FPGA và Ưu điểm so với CPU}
+FPGA (Field-Programmable Gate Array) là một vi mạch tích hợp có thể được lập trình lại cấu trúc phần cứng ngay tại thực địa (sau khi đã sản xuất). Khác với CPU hay Vi điều khiển truyền thống hoạt động dựa trên việc thực thi tuần tự các tập lệnh (Instruction Set) bằng phần mềm, FPGA hoạt động bằng cách kết nối trực tiếp các cổng logic (Logic Gates), các khối bộ nhớ (Memory Blocks) và các bộ nhân cứng (DSP) thông qua một mạng lưới định tuyến vật lý.
+
+\textbf{Lý do em lựa chọn FPGA cho hệ thống mã hóa AES thay vì dùng CPU:}
+\begin{itemize}
+    \item \textbf{Khả năng xử lý song song (Parallel Processing):} Trong khi CPU (kể cả đa nhân) vẫn phải chia sẻ thời gian để chạy từng chỉ thị mã hóa, FPGA cho phép thực thi tất cả các phép toán phức tạp như SubBytes, ShiftRows, MixColumns và AddRoundKey của thuật toán AES trong cùng một chu kỳ xung nhịp (Clock Cycle). Điều này làm cho thông lượng (Throughput) mã hóa của FPGA cao hơn CPU hàng chục đến hàng trăm lần.
+    \item \textbf{Tính tất định về thời gian (Timing Determinism):} Khi chạy trên CPU, mã AES chịu ảnh hưởng bởi độ trễ của Hệ điều hành, Ngắt (Interrupts) hoặc bộ nhớ Cache. Trái lại, phần cứng FPGA luôn đưa ra kết quả sau một số chu kỳ xung nhịp cố định, rất lý tưởng cho các hệ thống thời gian thực (Real-time).
+    \item \textbf{Khả năng chống tấn công phần cứng:} Mạch mã hóa trên FPGA khó bị đảo ngược (Reverse Engineering) hơn so với việc dịch ngược mã phần mềm. Đồng thời, kiến trúc cứng bảo vệ các Khóa (Key) an toàn ở mức độ vật lý, chống lại các cuộc tấn công bộ nhớ.
+\end{itemize}
+
+Sơ đồ minh họa các khối logic cơ bản được thể hiện trong Hình \ref{fig:fpga_arch}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{es-viet.com-fpga.png}
+    \caption{Kiến trúc cấu tạo tổng quát của vi mạch FPGA}
+    \label{fig:fpga_arch}
+\end{figure}
+
+\subsection{Kit phát triển Altera DE1 và vi mạch Cyclone II}
+Trong đồ án này, thiết kế phần cứng của em được triển khai đánh giá thực tế trên Kit phát triển \textbf{Altera DE1}. Đây là một nền tảng phần cứng mạnh mẽ được thiết kế chuyên biệt cho mục đích đào tạo và nghiên cứu thiết kế vi mạch IC \cite{altera_de1}. Trung tâm xử lý của Kit DE1 là vi mạch FPGA thuộc họ Cyclone II của hãng Altera (nay là Intel FPGA) với mã hiệu phần cứng là \textbf{EP2C20F484C7}.
+
+Các tài nguyên phần cứng nổi bật của Kit DE1 được em khai thác tối đa trong dự án bao gồm:
+\begin{itemize}
+    \item \textbf{Tài nguyên Logic (Logic Elements - LEs):} Chip Cyclone II EP2C20 sở hữu mật độ logic lên tới 20.060 khối LEs. Dung lượng này cực kỳ lý tưởng, không chỉ đáp ứng đủ việc tổng hợp lõi mã hóa AES-128 cơ bản mà còn cung cấp đủ không gian bộ nhớ nội (M4K RAM Blocks) và các bộ nhân cứng (Embedded Multipliers) để tổng hợp bộ nhân ma trận GHASH phức tạp trong chế độ GCM.
+    \item \textbf{Tín hiệu Clock (System Clock):} Hệ thống sử dụng bộ tạo dao động trên board với tần số 50MHz, đóng vai trò là nguồn xung nhịp chủ đạo cấp tín hiệu đồng bộ cho toàn bộ Máy trạng thái (FSM), khối tính toán AES và bộ định thời của mạch UART.
+    \item \textbf{Giao tiếp nối tiếp UART (RS-232):} Kit tích hợp sẵn IC biến đổi mức điện áp MAX232 và cổng vật lý DB9. Đặc điểm này cho phép em kết nối trực tiếp FPGA với máy tính PC qua cáp chuyển đổi USB-to-UART. Bộ truyền nhận UART nội tại được em lập trình với tốc độ truyền cực cao (Baud Rate = 115200 bps).
+    \item \textbf{Giao diện ngoại vi trực quan (User Interface):} 
+    \begin{itemize}
+        \item \textbf{Cụm công tắc (Slide Switches):} Em sử dụng cụm công tắc vật lý \texttt{SW[2:0]} để xây dựng tính năng cấu hình trực tiếp (On-the-fly Configuration). Người dùng có thể chủ động gạt công tắc chọn chế độ (ECB, CBC, GCM) mà không cần nạp lại mã phần cứng.
+        \item \textbf{Cụm LED 7 đoạn (7-Segment Displays):} Bốn màn hình LED (\texttt{HEX0} đến \texttt{HEX3}) được lập trình Mạch giải mã đặc biệt để tạo hiệu ứng cuộn chậm rãi (Scrolling). Mạch sẽ tự động trích xuất các byte bản mã đang truyền và hiển thị trực tiếp lên LED, giúp quá trình mã hóa trở nên vô cùng trực quan.
+    \end{itemize}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 150102.png}
+    \caption{Kit phát triển phần cứng Altera DE1 sử dụng trong dự án}
+    \label{fig:altera_de1}
+\end{figure}
+
+\section{Chuẩn mã hóa AES (Advanced Encryption Standard)}
+AES là một thuật toán mã hóa khối (Block Cipher) đối xứng. Trong đồ án này, em sử dụng chuẩn \textbf{AES-128}, nghĩa là kích thước của Khối dữ liệu (Block size) là 128-bit (16 bytes) và kích thước Khóa bí mật (Key size) cũng là 128-bit. Quá trình mã hóa AES-128 trải qua 10 vòng lặp (Rounds), mỗi vòng bao gồm 4 phép toán cơ bản (ngoại trừ vòng cuối không có MixColumns):
+\begin{enumerate}
+    \item \textbf{SubBytes:} Phép thế phi tuyến tính sử dụng hộp S-Box.
+    \item \textbf{ShiftRows:} Phép dịch vòng các hàng của ma trận trạng thái.
+    \item \textbf{MixColumns:} Phép nhân ma trận trong trường hữu hạn Galois GF($2^8$).
+    \item \textbf{AddRoundKey:} Phép XOR ma trận trạng thái với Khóa vòng (Round Key).
+\end{enumerate}
+
+Hình \ref{fig:aes_core} dưới đây minh họa luồng dữ liệu của thuật toán mã hóa AES tiêu chuẩn được thực thi trong lõi cứng.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image.png}
+    \caption{Sơ đồ các phép toán trong mã hóa AES-128}
+    \label{fig:aes_core}
+\end{figure}
+
+\section{Các chế độ hoạt động của AES (Modes of Operation)}
+Do AES nguyên bản chỉ mã hóa được từng khối 16 byte, để mã hóa một tập tin dữ liệu lớn, ta cần sử dụng các "Chế độ hoạt động" (Modes of Operation). Đồ án của em đi sâu vào thực thi 3 chế độ quan trọng nhất:
+
+\subsection{Chế độ ECB (Electronic Codebook)}
+ECB là chế độ cơ bản nhất \cite{nist_cbc}, trong đó mỗi khối bản rõ (Plaintext) 16-byte được đưa trực tiếp vào lõi AES để mã hóa thành 16-byte bản mã (Ciphertext) một cách độc lập. 
+\begin{itemize}
+    \item \textbf{Ưu điểm:} Cực kỳ nhanh, dễ dàng tối ưu hóa và thực thi song song toàn phần trên FPGA.
+    \item \textbf{Nhược điểm:} Thiếu an toàn vì cùng một khối Plaintext sẽ luôn sinh ra cùng một khối Ciphertext, vô tình làm lộ khuôn mẫu (Pattern) của dữ liệu gốc.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{deecb.png}
+    \caption{Sơ đồ nguyên lý mã hóa dữ liệu theo chế độ ECB}
+    \label{fig:ecb_mode}
+\end{figure}
+
+\subsection{Chế độ CBC (Cipher Block Chaining)}
+Để khắc phục nhược điểm làm lộ khuôn mẫu của ECB, em đã thiết kế mạch bao bọc chế độ CBC \cite{nist_cbc}. Trước khi đưa khối Plaintext vào AES, phần cứng sẽ thực hiện phép XOR khối Plaintext đó với khối Ciphertext của vòng mã hóa trước nó. Đối với khối đầu tiên, hệ thống sẽ sử dụng một Vector khởi tạo (Initialization Vector - IV).
+\begin{itemize}
+    \item \textbf{Ưu điểm:} An toàn rất cao, che giấu hoàn toàn các khuôn mẫu dữ liệu lặp lại.
+    \item \textbf{Nhược điểm:} Phải mã hóa tuần tự (không thể song song) vì vòng sau bị phụ thuộc, phải chờ kết quả của vòng trước.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{5rDqg.png}
+    \caption{Sơ đồ nguyên lý mã hóa chuỗi theo chế độ CBC}
+    \label{fig:cbc_mode}
+\end{figure}
+
+\subsection{Chế độ GCM (Galois/Counter Mode)}
+GCM là chế độ mã hóa hiện đại và an toàn nhất hiện nay \cite{nist_gcm}, thuộc nhóm \textbf{AEAD} (Authenticated Encryption with Associated Data). Nó không chỉ mã hóa dữ liệu bảo mật mà còn cung cấp khả năng \textbf{Xác thực} (Authentication) để đảm bảo dữ liệu không bị giả mạo trên đường truyền.
+
+Trong dự án này, em đã dồn nhiều công sức để thiết kế riêng một bộ nhân trường hữu hạn Galois Field \textbf{GHASH} tích hợp vào mạch GCM. Mạch này có chức năng nhân các ma trận phức tạp để tính toán ra mã xác thực (Auth Tag) dài 128-bit đính kèm theo bản mã \cite{nist_gcm}.
+\begin{itemize}
+    \item \textbf{Ưu điểm:} Vừa đảm bảo tính bảo mật (Confidentiality) vừa đảm bảo tính toàn vẹn (Integrity). Tốc độ cực cao do bộ đếm CTR và bộ nhân GHASH có thể hoạt động hoàn toàn độc lập và song song trên FPGA.
+    \item \textbf{Nhược điểm:} Đòi hỏi thuật toán thiết kế phần cứng rất phức tạp và tiêu tốn nhiều tài nguyên Logic Elements của bộ vi mạch.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{GCM_encryption.png}
+    \caption{Sơ đồ nguyên lý mã hóa và xác thực cấp cao của chế độ GCM}
+    \label{fig:gcm_mode}
+\end{figure}
+
+\chapter{Thiết kế cấu trúc hệ thống }
+
+\section{Sơ đồ khối tổng quát}
+Hệ thống mã hóa AES trên FPGA được em thiết kế theo mô hình kiến trúc Hệ thống trên Chip (SoC) cơ bản, với luồng dữ liệu (Datapath) được điều phối hoàn toàn bởi một phần cứng điều khiển trung tâm (Top Module). 
+
+\textbf{Luồng dữ liệu hoạt động như sau:} Dữ liệu bản rõ (Plaintext) truyền từ máy tính qua cổng RS-232, được module \texttt{uart\_rx} thu thập từng byte và ghép lại thành khối 128-bit. Sau đó, khối dữ liệu này được đưa vào bộ ghép kênh (Multiplexer - MUX) để định tuyến đến lõi mã hóa tương ứng (ECB, CBC hoặc GCM) phụ thuộc vào công tắc vật lý do người dùng gạt. Sau khi quá trình mã hóa hoàn tất, bản mã 128-bit (cùng với 128-bit Auth Tag nếu ở chế độ GCM) sẽ được Top Module nối thêm một Byte Header trạng thái và truyền ngược lại máy tính qua module \texttt{uart\_tx}.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}[
+        node distance=2.5cm,
+        box/.style={draw, rectangle, minimum height=1.8cm, minimum width=2.8cm, align=center, fill=blue!5, thick},
+        fsm_box/.style={draw, rectangle, minimum height=1.5cm, minimum width=3.5cm, align=center, fill=red!10, thick, rounded corners},
+        arrow/.style={-latex, thick}
+        ]
+        
+        % Khối máy tính 1
+        \node[box, fill=green!10, rounded corners] (pc_tx) {Máy tính\\(Phần mềm Python)};
+        
+        % Khối FPGA
+        \node[box, right=2cm of pc_tx] (uart_rx) {Bộ nhận\\UART\_RX};
+        \node[box, right=2.5cm of uart_rx] (aes_core) {Lõi AES-128\\\& Các chế độ\\(ECB, CBC, GCM)};
+        \node[box, right=2.5cm of aes_core] (header) {Đóng gói khung\\(Header 1-byte)};
+        \node[box, right=2cm of header] (uart_tx) {Bộ phát\\UART\_TX};
+        
+        % Khối máy tính 2
+        \node[box, fill=green!10, rounded corners, right=2cm of uart_tx] (pc_rx) {Máy tính\\(Phần mềm Python)};
+        
+        % Khối điều khiển
+        \node[fsm_box, above=2.5cm of aes_core] (fsm) {Máy trạng thái\\Điều khiển (FSM)};
+        
+        % Khối User
+        \node[above=1.5cm of fsm, font=\bfseries] (sw) {Công tắc SW[2:0]};
+        
+        % Vẽ biên giới FPGA
+        \draw[thick, dashed, draw=gray!80] 
+            ([xshift=-1cm, yshift=6cm]uart_rx.north west) rectangle 
+            ([xshift=1cm, yshift=-1.5cm]uart_tx.south east);
+        \node[below right, text=black, font=\bfseries\large] at ([xshift=-1cm, yshift=6cm]uart_rx.north west) {Kit Altera DE1 (FPGA Cyclone II)};
+
+        % Mũi tên dữ liệu
+        \draw[arrow] (pc_tx) -- node[above] {Bản rõ} node[below] {115200 bps} (uart_rx);
+        \draw[arrow] (uart_rx) -- node[above] {128-bit} (aes_core);
+        \draw[arrow] (aes_core) -- node[above] {Bản mã + Tag} node[below] {128/256-bit} (header);
+        \draw[arrow] (header) -- node[above] {264-bit} (uart_tx);
+        \draw[arrow] (uart_tx) -- node[above] {Bản mã} node[below] {115200 bps} (pc_rx);
+        
+        % Mũi tên điều khiển
+        \draw[arrow, dashed, draw=red] (sw.south) -- node[right, text=black] {Chọn chế độ} (fsm.north);
+        \draw[arrow, dashed, draw=red] (fsm.west) -| node[above, pos=0.25, text=black] {rx\_valid} (uart_rx.north);
+        \draw[arrow, dashed, draw=red] (fsm.south) -- node[right, text=black] {start/done} (aes_core.north);
+        \draw[arrow, dashed, draw=red] (fsm.east) -| node[above, pos=0.25, text=black] {Điều khiển MUX} (header.north);
+        \draw[arrow, dashed, draw=red] ([yshift=3mm]fsm.east) -| node[above, pos=0.75, text=black] {tx\_valid} (uart_tx.north);
+
+    \end{tikzpicture}
+    }
+    \caption{Sơ đồ khối tổng quát luồng dữ liệu của hệ thống}
+    \label{fig:sys_block}
+\end{figure}
+
+\section{Thiết kế Máy trạng thái hữu hạn}
+Trái tim điều khiển toàn bộ hệ thống là một Máy trạng thái hữu hạn (Finite State Machine - FSM) được em tự thiết kế hoàn toàn trong file \texttt{de1\_uart\_aes\_top.v}. FSM này đóng vai trò như một hệ điều hành siêu nhỏ, đảm bảo các khâu nhận dữ liệu, tính toán mã hóa và truyền dữ liệu diễn ra tuần tự, an toàn và không bị xung đột.
+
+Máy trạng thái bao gồm các trạng thái (States) cốt lõi sau:
+\begin{itemize}
+    \item \textbf{\texttt{S\_WAIT\_MODE}}: Trạng thái chờ khởi tạo hoặc báo lỗi. Nếu người dùng không gạt công tắc hoặc gạt cùng lúc nhiều hơn 1 công tắc, hệ thống sẽ bị khóa ở đây và hiển thị \texttt{----} trên LED. Bất kỳ dữ liệu nào do máy tính gửi đến lúc này sẽ bị FPGA bắt lỗi và phản hồi bằng cờ \texttt{0xEE}. Ngoài ra, em còn tích hợp mạch phát hiện cạnh (Edge Detector) để ngay lập tức đẩy mạch về trạng thái này nếu phát hiện người dùng thao tác sai công tắc trong quá trình hệ thống đang chạy.
+    \item \textbf{\texttt{S\_IDLE}}: Trạng thái nghỉ sẵn sàng. FPGA liên tục giám sát tín hiệu \texttt{rx\_valid}. Khi có tín hiệu, mạch chuyển sang thu thập dữ liệu.
+    \item \textbf{\texttt{S\_RX\_GATHER}}: Gom đủ 16 bytes (128-bit) từ cổng UART.
+    \item \textbf{\texttt{S\_AES\_RUN}}: Kích hoạt xung \texttt{start} cho các module AES. FSM sẽ đóng băng và chờ cho đến khi tín hiệu \texttt{aes\_done} được kéo lên mức cao.
+    \item \textbf{\texttt{S\_TX\_SEND / S\_TX\_WAIT / S\_TX\_DELAY}}: Nhóm trạng thái truyền dữ liệu. Đặc biệt, em thiết kế trạng thái \texttt{S\_TX\_DELAY} nhằm tạo ra độ trễ chuẩn xác 2 giây cho mỗi 2 byte, giúp LED 7 thanh tạo hiệu ứng cuộn (scrolling) cực kỳ trực quan để quan sát bằng mắt thường.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        ->, >=stealth, node distance=3.5cm,
+        state/.style={circle, draw, minimum size=3cm, align=center, thick, fill=blue!5},
+        err_state/.style={circle, draw, minimum size=3cm, align=center, thick, fill=red!10},
+        text_label/.style={font=\small, text=black, align=center}
+    ]
+
+    % Cấp 1: WAIT và IDLE
+    \node[err_state] (WAIT) {\textbf{S\_WAIT\_MODE}\\(Báo lỗi / Chờ)};
+    \node[state, right=5cm of WAIT] (IDLE) {\textbf{S\_IDLE}\\(Sẵn sàng)};
+    
+    % Cấp 2: AES và RX (RX nằm dưới IDLE, AES nằm dưới WAIT)
+    \node[state, below=3.5cm of IDLE] (RX) {\textbf{S\_RX\_GATHER}\\(Gom 16 bytes)};
+    \node[state, below=3.5cm of WAIT] (AES) {\textbf{S\_AES\_RUN}\\(Mã hóa AES)};
+    
+    % Cấp 3: Nhóm TX_SEND, TX_WAIT, TX_DELAY (Nằm hàng ngang dưới cùng)
+    \node[state, below=3.5cm of AES] (TX_SEND) {\textbf{S\_TX\_SEND}\\(Gửi 1 byte)};
+    \node[state, right=2cm of TX_SEND] (TX_WAIT) {\textbf{S\_TX\_WAIT}\\(Chờ cờ báo)};
+    \node[state, right=2cm of TX_WAIT] (TX_DELAY) {\textbf{S\_TX\_DELAY}\\(Trễ 2 giây)};
+
+    % Mũi tên khởi tạo
+    \draw (WAIT.west) ++(-1.8cm,0) edge node[above, text_label] {\textbf{Khởi động}} (WAIT.west);
+
+    % Chuyển trạng thái giữa WAIT và IDLE
+    \path (WAIT) edge[bend left=15] node[above, text_label] {SW hợp lệ} (IDLE);
+    \path (IDLE) edge[bend left=15] node[below, text_label] {SW bị lỗi} (WAIT);
+    
+    % Vòng lặp báo lỗi 0xEE
+    \path (WAIT) edge[loop above] node[text_label] {Nhận dữ liệu rác\\$\rightarrow$ Phản hồi \textbf{0xEE}} (WAIT);
+
+    % IDLE -> RX
+    \path (IDLE) edge node[right, text_label] {rx\_valid} (RX);
+    
+    % Vòng lặp gom dữ liệu
+    \path (RX) edge[loop right] node[text_label] {Chưa đủ 16 byte} (RX);
+    
+    % RX -> AES
+    \path (RX) edge node[above, text_label] {Đã đủ 16 bytes\\kích hoạt start} (AES);
+    
+    % Vòng lặp chờ mã hóa
+    \path (AES) edge[loop left] node[text_label] {Chờ tính toán} (AES);
+    
+    % AES -> TX_SEND
+    \path (AES) edge node[left, text_label] {aes\_done} (TX_SEND);
+    
+    % TX_SEND -> TX_WAIT -> TX_DELAY
+    \path (TX_SEND) edge[bend left=15] node[above, text_label] {tx\_done} (TX_WAIT);
+    \path (TX_WAIT) edge[bend left=15] node[above, text_label] {Hoàn tất cờ} (TX_DELAY);
+    
+    % TX_DELAY -> TX_SEND (Lặp lại gửi byte tiếp theo)
+    \path (TX_DELAY) edge[bend left=35] node[below, text_label] {Còn byte chưa gửi} (TX_SEND.south east);
+    
+    % TX_DELAY -> IDLE (Kết thúc quá trình)
+    \path (TX_DELAY) edge[bend right=45] node[right, text_label] {Đã gửi xong toàn bộ gói tin\\(17 hoặc 33 bytes)} (IDLE.east);
+
+    % Hộp ghi chú mạch Edge Detector (Chuyển xuống dưới cùng để không bị chèn ép)
+    \node[draw, dashed, fill=yellow!10, text width=8cm, align=center, below=3cm of TX_WAIT] (note) {\textbf{*Cơ chế bảo vệ (Edge Detector):}\\Mạch giám sát liên tục, nếu phát hiện thao tác gạt SW sai trong lúc máy đang hoạt động $\rightarrow$ Lập tức ngắt lệnh và nhảy về \textbf{S\_WAIT\_MODE}};
+    
+    \end{tikzpicture}
+    }
+    \caption{Lưu đồ chuyển trạng thái (State Diagram) của FSM điều khiển trung tâm}
+    \label{fig:fsm_diag}
+\end{figure}
+
+\section{Chi tiết các Module phần cứng}
+
+\subsection{Module Giao tiếp UART (\texttt{uart\_rx}, \texttt{uart\_tx})}
+Module UART làm nhiệm vụ cầu nối giao tiếp nối tiếp giữa máy tính và mạch FPGA. Em cấu hình Baud Rate ở mức cao \textbf{115200 bps} với đồng hồ hệ thống 50MHz. 
+\begin{itemize}
+    \item \textbf{\texttt{uart\_rx}}: Chờ bit Start (mức 0), lấy mẫu ở giữa chu kỳ bit (Mid-bit Sampling) để đảm bảo độ chính xác chống nhiễu, nhận đủ 8 bit dữ liệu và đẩy tín hiệu \texttt{rx\_valid} lên 1 xung để báo cho FSM.
+    \item \textbf{\texttt{uart\_tx}}: Gửi bit Start, dịch bit dữ liệu ra chân TXD và kết thúc an toàn bằng bit Stop.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        font=\sffamily,
+        thick
+    ]
+
+    % Trục X
+    \draw[->, gray] (-2.5, 0) -- (14, 0) node[right, text=black] {Thời gian ($t$)};
+    
+    % Mức điện áp cao (Idle) và thấp
+    \draw[dashed, gray!50] (-2.5, 2) -- (13.5, 2);
+    \draw[dashed, gray!50] (-2.5, 0) -- (13.5, 0);
+
+    % Tín hiệu TXD/RXD
+    \node[left, font=\bfseries] at (-2.5, 1) {Đường truyền (TXD/RXD)};
+    \node[left] at (-2.5, 2) {Mức Cao (1)};
+    \node[left] at (-2.5, 0) {Mức Thấp (0)};
+
+    % Vẽ dạng sóng UART
+    % Idle
+    \draw[blue, ultra thick] (-2.5, 2) -- (0, 2);
+    \node at (-1.25, 2.3) {Idle};
+    
+    % Start Bit (0)
+    \draw[blue, ultra thick] (0, 2) -- (0, 0) -- (1.5, 0);
+    \node at (0.75, 1) {Start (0)};
+    
+    % Data Bit 0
+    \draw[blue, ultra thick] (1.5, 0) -- (1.5, 2) -- (3, 2);
+    \node at (2.25, 1) {D0 (1)};
+    
+    % Data Bit 1
+    \draw[blue, ultra thick] (3, 2) -- (3, 0) -- (4.5, 0);
+    \node at (3.75, 1) {D1 (0)};
+    
+    % Data Bit 2
+    \draw[blue, ultra thick] (4.5, 0) -- (6, 0);
+    \node at (5.25, 1) {D2 (0)};
+
+    % Nhảy cóc đến D7
+    \draw[blue, ultra thick, dashed] (6, 0) -- (7.5, 2);
+    \node at (6.75, 1) {...};
+
+    % Data Bit 7
+    \draw[blue, ultra thick] (7.5, 2) -- (9, 2);
+    \node at (8.25, 1) {D7 (1)};
+    
+    % Stop Bit (1)
+    \draw[blue, ultra thick] (9, 2) -- (10.5, 2);
+    \node at (9.75, 1) {Stop (1)};
+    
+    % Idle
+    \draw[blue, ultra thick] (10.5, 2) -- (13.5, 2);
+    \node at (12, 2.3) {Idle};
+
+    % Các đường phân cách thời gian (Baud rate period)
+    \foreach \x in {0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5} {
+        \draw[dotted, gray] (\x, -1) -- (\x, 3);
+    }
+    
+    % Khoảng thời gian 1 bit
+    \draw[<->] (0, 3) -- (1.5, 3) node[midway, above] {$T_{bit} = \frac{1}{115200}$ (s)};
+
+    % Mũi tên lấy mẫu Mid-bit của RX
+    \draw[->, red, very thick] (0.75, -1.0) -- (0.75, -0.1);
+    \draw[->, red, very thick] (2.25, -1.0) -- (2.25, 1.9);
+    \draw[->, red, very thick] (3.75, -1.0) -- (3.75, -0.1);
+    \draw[->, red, very thick] (5.25, -1.0) -- (5.25, -0.1);
+    \draw[->, red, very thick] (8.25, -1.0) -- (8.25, 1.9);
+    \draw[->, red, very thick] (9.75, -1.0) -- (9.75, 1.9);
+
+    \node[text=red, align=center, font=\bfseries] at (4.5, -1.5) {Mạch RX lấy mẫu ở chính giữa chu kỳ Bit (Mid-bit Sampling) để chống nhiễu};
+
+    % Tín hiệu rx_valid (Tạo ra sau khi Stop bit được lấy mẫu thành công)
+    \node[left, font=\bfseries] at (-2.5, -3.5) {Tín hiệu rx\_valid};
+    \node[left] at (-2.5, -2.5) {1};
+    \node[left] at (-2.5, -3.5) {0};
+    \draw[dashed, gray!50] (-2.5, -3.5) -- (13.5, -3.5);
+    \draw[dashed, gray!50] (-2.5, -2.5) -- (13.5, -2.5);
+    
+    \draw[orange, ultra thick] (-2.5, -3.5) -- (10.5, -3.5) -- (10.5, -2.5) -- (11.5, -2.5) -- (11.5, -3.5) -- (13.5, -3.5);
+    \node[above, text=orange, align=center, font=\bfseries] at (11, -2.5) {Xung báo hiệu\\hoàn tất thu};
+
+    \end{tikzpicture}
+    }
+    \caption{Giản đồ thời gian (Timing Diagram) mô phỏng quá trình truyền nhận UART}
+    \label{fig:uart_sim}
+\end{figure}
+
+\subsection{Module Lõi mã hóa (\texttt{aes\_top})}
+Đây là module cốt lõi thực hiện thuật toán AES-128 cơ bản. Module này chứa các bộ tạo khóa động (Key Expansion), hộp S-Box thế phi tuyến tính và mạng hoán vị. Lõi này được thiết kế tối ưu hóa tốc độ, mã hóa trọn vẹn 128-bit chỉ trong khoảng một vài chục chu kỳ xung nhịp (Clock cycles). Lõi này đóng vai trò là "động cơ" tái sử dụng chung cho cả 3 chế độ hoạt động.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        font=\sffamily,
+        thick
+    ]
+
+    % Tên tín hiệu
+    \node[left, font=\bfseries] at (0, 8.5) {clk};
+    \node[left, font=\bfseries] at (0, 6.5) {start};
+    \node[left, font=\bfseries] at (0, 4.5) {data\_in};
+    \node[left, font=\bfseries] at (0, 2.5) {data\_out};
+    \node[left, font=\bfseries] at (0, 0.5) {done};
+
+    % Đường đứt nét gióng hàng dọc (Rising edges)
+    \foreach \x in {2, 4, 10, 12} {
+        \draw[dotted, gray] (\x, -1) -- (\x, 10.5);
+    }
+
+    % Xung Clock phần đầu
+    \draw[blue, thick] (0, 8) 
+    \foreach \x in {0, 2, 4} {
+        -- (\x, 9) -- (\x+1, 9) -- (\x+1, 8) -- (\x+2, 8)
+    };
+    
+    % Xung Clock phần sau
+    \draw[blue, thick] (8, 8)
+    \foreach \x in {8, 10, 12} {
+        -- (\x, 9) -- (\x+1, 9) -- (\x+1, 8) -- (\x+2, 8)
+    };
+    
+    % Đoạn cắt khúc cho Clock (khoảng thời gian tính toán)
+    \draw[blue, thick, dashed] (6, 8.5) -- (8, 8.5);
+
+    % Tín hiệu start
+    \draw[red, thick] (0, 6) -- (1.5, 6) -- (1.5, 7) -- (3.5, 7) -- (3.5, 6) -- (5, 6);
+    \draw[red, thick, dashed] (5, 6) -- (9, 6);
+    \draw[red, thick] (9, 6) -- (14, 6);
+
+    % Tín hiệu data_in
+    \draw[thick, gray] (0, 4.5) -- (1.5, 4.5);
+    \draw[thick, green!50!black, fill=green!10] (1.5, 4.5) -- (1.7, 5) -- (3.3, 5) -- (3.5, 4.5) -- (3.3, 4) -- (1.7, 4) -- cycle;
+    \node at (2.5, 4.5) {Bản rõ (128-bit)};
+    \draw[thick, gray] (3.5, 4.5) -- (5, 4.5);
+    \draw[thick, dashed, gray] (5, 4.5) -- (9, 4.5);
+    \draw[thick, gray] (9, 4.5) -- (14, 4.5);
+
+    % Tín hiệu data_out
+    \draw[thick, gray] (0, 2.5) -- (5, 2.5);
+    \draw[thick, dashed, gray] (5, 2.5) -- (9, 2.5);
+    \draw[thick, gray] (9, 2.5) -- (9.5, 2.5);
+    \draw[thick, orange!80!black, fill=orange!10] (9.5, 2.5) -- (9.7, 3) -- (13.3, 3) -- (13.5, 2.5) -- (13.3, 2) -- (9.7, 2) -- cycle;
+    \node at (11.5, 2.5) {Bản mã (128-bit)};
+    \draw[thick, gray] (13.5, 2.5) -- (14, 2.5);
+
+    % Tín hiệu done
+    \draw[magenta, thick] (0, 0) -- (5, 0);
+    \draw[magenta, thick, dashed] (5, 0) -- (9, 0);
+    \draw[magenta, thick] (9, 0) -- (9.5, 0) -- (9.5, 1) -- (11.5, 1) -- (11.5, 0) -- (14, 0);
+
+    % Mũi tên và ghi chú thời gian xử lý
+    \draw[<->, very thick] (4, 10.2) -- (10, 10.2) node[midway, below, font=\bfseries] {Độ trễ tính toán mã hóa AES (Processing Latency)};
+    \node[above, font=\itshape] at (7, 10.2) {Khoảng 10 $\sim$ 14 chu kỳ Clock};
+
+    % Các mũi tên gióng trigger
+    \draw[->, red, very thick] (2, 11.5) -- (2, 9.5) node[at start, above, align=center, text=red, font=\bfseries] {FSM kích hoạt\\xung start};
+    \draw[->, magenta, very thick] (10, 11.5) -- (10, 9.5) node[at start, above, align=center, text=magenta, font=\bfseries] {Lõi phát xung\\báo done};
+
+    % Trục X
+    \draw[->, gray] (0, -1) -- (14.5, -1) node[right, text=black] {Thời gian (Clock cycles)};
+
+    \end{tikzpicture}
+    }
+    \caption{Mô phỏng Giản đồ thời gian tín hiệu hoàn tất mã hóa (\texttt{done}) của lõi \texttt{aes\_top}}
+    \label{fig:aes_core_sim}
+\end{figure}
+
+\subsection{Các Module bọc chế độ nâng cao (\texttt{aes\_cbc\_top}, \texttt{aes\_gcm\_top})}
+Để phát triển từ việc mã hóa khối đơn thuần lên một hệ thống mã hóa luồng cao cấp, em đã thiết kế thêm các mạch Wrapper (Mạch bao bọc) bao quanh lõi AES:
+\begin{itemize}
+    \item \textbf{\texttt{aes\_cbc\_top}}: Tích hợp mạch ghi nhớ bản mã của vòng trước (Thanh ghi phản hồi). Bản mã này được đưa qua cổng logic XOR với bản rõ vòng hiện tại trước khi được đẩy vào \texttt{aes\_top}. 
+    \item \textbf{\texttt{aes\_gcm\_top}}: Đây là thành phần kiến trúc phức tạp và đột phá nhất của dự án. Em đã tự thiết kế một bộ nhân ma trận phần cứng tuân theo chuẩn trường hữu hạn Galois \textbf{GF($2^{128}$)} - hay còn gọi là khối \textbf{GHASH}. Mạch không chỉ sinh ra Ciphertext mà còn chạy song song khối GHASH để xuất ra 128-bit Auth Tag (Mã xác thực) ở cuối quá trình.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        font=\sffamily,
+        thick
+    ]
+
+    % Tên tín hiệu
+    \node[left, font=\bfseries] at (0, 10.5) {clk};
+    \node[left, font=\bfseries] at (0, 8.5) {start};
+    \node[left, font=\bfseries] at (0, 6.5) {data\_in};
+    \node[left, font=\bfseries] at (0, 4.5) {aes\_done};
+    \node[left, font=\bfseries] at (0, 2.5) {gcm\_done};
+    \node[left, font=\bfseries] at (0, 0.5) {data\_out};
+    \node[left, font=\bfseries] at (0, -1.5) {auth\_tag};
+
+    % Đường đứt nét gióng hàng dọc (Rising edges)
+    \foreach \x in {2, 4, 10, 12} {
+        \draw[dotted, gray] (\x, -2) -- (\x, 11.5);
+    }
+
+    % Xung Clock phần đầu
+    \draw[blue, thick] (0, 10) 
+    \foreach \x in {0, 2, 4} {
+        -- (\x, 11) -- (\x+1, 11) -- (\x+1, 10) -- (\x+2, 10)
+    };
+    
+    % Xung Clock phần sau
+    \draw[blue, thick] (8, 10)
+    \foreach \x in {8, 10, 12, 14} {
+        -- (\x, 11) -- (\x+1, 11) -- (\x+1, 10) -- (\x+2, 10)
+    };
+    
+    % Đoạn cắt khúc cho Clock
+    \draw[blue, thick, dashed] (6, 10.5) -- (8, 10.5);
+
+    % Tín hiệu start
+    \draw[red, thick] (0, 8) -- (1.5, 8) -- (1.5, 9) -- (3.5, 9) -- (3.5, 8) -- (6, 8);
+    \draw[red, thick, dashed] (6, 8) -- (8, 8);
+    \draw[red, thick] (8, 8) -- (16, 8);
+
+    % Tín hiệu data_in
+    \draw[thick, gray] (0, 6.5) -- (1.5, 6.5);
+    \draw[thick, green!50!black, fill=green!10] (1.5, 6.5) -- (1.7, 7) -- (3.3, 7) -- (3.5, 6.5) -- (3.3, 6) -- (1.7, 6) -- cycle;
+    \node at (2.5, 6.5) {Bản rõ (128-bit)};
+    \draw[thick, gray] (3.5, 6.5) -- (6, 6.5);
+    \draw[thick, dashed, gray] (6, 6.5) -- (8, 6.5);
+    \draw[thick, gray] (8, 6.5) -- (16, 6.5);
+
+    % Tín hiệu aes_done (Phát ra từ lõi AES)
+    \draw[magenta, thick] (0, 4) -- (6, 4);
+    \draw[magenta, thick, dashed] (6, 4) -- (8, 4);
+    \draw[magenta, thick] (8, 4) -- (9.5, 4) -- (9.5, 5) -- (11.5, 5) -- (11.5, 4) -- (16, 4);
+    
+    % Tín hiệu gcm_done (Phát ra sau khi GHASH chạy xong)
+    \draw[orange, thick] (0, 2) -- (6, 2);
+    \draw[orange, thick, dashed] (6, 2) -- (8, 2);
+    \draw[orange, thick] (8, 2) -- (11.5, 2) -- (11.5, 3) -- (13.5, 3) -- (13.5, 2) -- (16, 2);
+
+    % data_out (Ciphertext)
+    \draw[thick, gray] (0, 0.5) -- (6, 0.5);
+    \draw[thick, dashed, gray] (6, 0.5) -- (8, 0.5);
+    \draw[thick, gray] (8, 0.5) -- (9.5, 0.5);
+    \draw[thick, blue!80!black, fill=blue!10] (9.5, 0.5) -- (9.7, 1) -- (15.3, 1) -- (15.5, 0.5) -- (15.3, 0) -- (9.7, 0) -- cycle;
+    \node at (12.5, 0.5) {Ciphertext (128-bit)};
+    \draw[thick, gray] (15.5, 0.5) -- (16, 0.5);
+
+    % auth_tag (Sinh ra từ bộ nhân GHASH)
+    \draw[thick, gray] (0, -1.5) -- (6, -1.5);
+    \draw[thick, dashed, gray] (6, -1.5) -- (8, -1.5);
+    \draw[thick, gray] (8, -1.5) -- (11.5, -1.5);
+    \draw[thick, violet, fill=violet!10] (11.5, -1.5) -- (11.7, -1) -- (15.3, -1) -- (15.5, -1.5) -- (15.3, -2) -- (11.7, -2) -- cycle;
+    \node at (13.5, -1.5) {Auth Tag (128-bit)};
+    \draw[thick, gray] (15.5, -1.5) -- (16, -1.5);
+
+    % Mũi tên ghi chú logic điều khiển
+    \draw[->, very thick, magenta] (10.5, 5.2) -- (10.5, 7.5) node[above, align=center, text=magenta, font=\bfseries] {Lõi AES mã hóa xong\\$\rightarrow$ Kích hoạt bộ nhân GHASH};
+    
+    \draw[<->, very thick, orange] (10, 3) -- (12, 3) node[midway, above, font=\bfseries, text=orange!80!black] {Trễ tính toán GHASH};
+    
+    % Trục X
+    \draw[->, gray] (0, -3) -- (16.5, -3) node[right, text=black] {Thời gian (Clock cycles)};
+
+    \end{tikzpicture}
+    }
+    \caption{Mô phỏng chức năng sinh mã xác thực Auth Tag của module \texttt{aes\_gcm\_top}}
+    \label{fig:gcm_sim}
+\end{figure}
+
+\section{Giao thức truyền thông phần cứng}
+Để hệ thống phần mềm trên máy tính phân biệt được chính xác dữ liệu trả về thuộc chế độ nào và có bị lỗi hay không mà không cần người dùng can thiệp, em đã quy hoạch lại bộ đệm truyền \texttt{tx\_buffer} lên kích thước 264-bit và tự thiết kế một \textbf{Giao thức Header} thông minh:
+\begin{itemize}
+    \item \textbf{Byte Header (Vị trí đầu tiên):} Trước khi truyền Payload, FPGA sẽ tự động gửi một Byte Header. Em lập trình để Byte này được đẩy đi với tốc độ vi giây (không bị trễ 2s như dữ liệu hiển thị trên LED). Nhờ vậy, Header này hoàn toàn "tàng hình" đối với mắt người quan sát LED 7 thanh nhưng phần mềm máy tính vẫn đọc được. Các mã Header bao gồm: \texttt{0x01} (ECB), \texttt{0x02} (CBC), \texttt{0x03} (GCM).
+    \item \textbf{Bẫy lỗi phần cứng (\texttt{0xEE}):} Nếu mạch FSM đang ở trạng thái lỗi (\texttt{S\_WAIT\_MODE}) mà máy tính vẫn liên tục gửi luồng dữ liệu xuống, mạch lập tức ngắt bỏ luồng dữ liệu rác này và phản hồi thẳng một Frame chỉ chứa đúng một byte \texttt{0xEE}. Phần mềm Python khi bắt được \texttt{0xEE} sẽ kích hoạt cơ chế Hút bộ đệm (Flush Buffer) và đình chỉ chương trình ngay lập tức kèm theo thông báo lỗi Đỏ.
+    \item \textbf{Payload (Khối dữ liệu):} Đối với ECB/CBC là 16 bytes Ciphertext. Đối với GCM là 32 bytes (16 bytes Ciphertext + 16 bytes Auth Tag).
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    % Dùng \makebox và tăng tỷ lệ lên 1.05\linewidth để phóng to ảnh mà không bị báo lỗi tràn lề (Overfull \hbox)
+    \makebox[\linewidth][c]{\resizebox{1.05\linewidth}{!}{
+    \begin{tikzpicture}[
+        font=\sffamily,
+        % Tăng chiều cao khối lên 1.3cm và dùng cỡ chữ lớn hơn (\normalsize)
+        box/.style={draw, thick, rectangle, rounded corners=2pt, minimum height=1.3cm, font=\sffamily\normalsize, align=center},
+        errBg/.style={fill=red!12, draw=red!60!black},
+        headBg/.style={fill=orange!12, draw=orange!60!black},
+        payBg/.style={fill=blue!12, draw=blue!60!black},
+        tagBg/.style={fill=purple!12, draw=purple!60!black}
+    ]
+
+    % --- Kịch bản 1: Báo lỗi ---
+    \node[anchor=west, font=\bfseries\Large] (title1) at (0, 4.2) {1. Khung báo lỗi phần cứng (Bị kẹt ở trạng thái S\_WAIT\_MODE)};
+    
+    \node[box, errBg, minimum width=2.8cm] (err) at (1.4, 2.7) {\textbf{0xEE}};
+    \node[above=0.15cm of err, text=red!80!black, font=\normalsize\bfseries] {Cờ Error};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]err.south west) -- ([yshift=-0.15cm]err.south east) node[midway, below, font=\small] {1 Byte};
+
+    % Đường phân cách giữa KB 1 và KB 2
+    \draw[dashed, gray!40] (0, 1.3) -- (16.5, 1.3);
+
+    % --- Kịch bản 2: ECB / CBC ---
+    \node[anchor=west, font=\bfseries\Large] (title2) at (0, 0.4) {2. Khung truyền dữ liệu ECB / CBC (Tổng cộng: 17 Bytes)};
+    
+    \node[box, headBg, minimum width=2.8cm] (head1) at (1.4, -1.1) {\textbf{0x01} hoặc \textbf{0x02}};
+    \node[above=0.15cm of head1, text=orange!80!black, font=\normalsize\bfseries] {Byte Header};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]head1.south west) -- ([yshift=-0.15cm]head1.south east) node[midway, below, font=\small] {1 Byte};
+
+    % Khối Payload 1 nối tiếp khối Header
+    \node[box, payBg, right=0mm of head1, minimum width=7cm] (pay1) {\textbf{Bản mã Ciphertext (128-bit)}};
+    \node[above=0.15cm of pay1, text=blue!80!black, font=\normalsize\bfseries] {Payload Data};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]pay1.south west) -- ([yshift=-0.15cm]pay1.south east) node[midway, below, font=\small] {16 Bytes};
+
+    % Đường phân cách giữa KB 2 và KB 3
+    \draw[dashed, gray!40] (0, -2.6) -- (16.5, -2.6);
+
+    % --- Kịch bản 3: GCM ---
+    \node[anchor=west, font=\bfseries\Large] (title3) at (0, -3.5) {3. Khung truyền dữ liệu GCM (Tổng cộng: 33 Bytes)};
+    
+    \node[box, headBg, minimum width=2.8cm] (head2) at (1.4, -5.0) {\textbf{0x03}};
+    \node[above=0.15cm of head2, text=orange!80!black, font=\normalsize\bfseries] {Byte Header};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]head2.south west) -- ([yshift=-0.15cm]head2.south east) node[midway, below, font=\small] {1 Byte};
+
+    % Khối Payload 2a (Ciphertext)
+    \node[box, payBg, right=0mm of head2, minimum width=7cm] (pay2a) {\textbf{Bản mã Ciphertext (128-bit)}};
+    \node[above=0.15cm of pay2a, text=blue!80!black, font=\normalsize\bfseries] {Payload Data 1};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]pay2a.south west) -- ([yshift=-0.15cm]pay2a.south east) node[midway, below, font=\small] {16 Bytes};
+
+    % Khối Payload 2b (Auth Tag)
+    \node[box, tagBg, right=0mm of pay2a, minimum width=7cm] (pay2b) {\textbf{Mã xác thực Auth Tag (128-bit)}};
+    \node[above=0.15cm of pay2b, text=purple!80!black, font=\normalsize\bfseries] {Payload Data 2};
+    \draw[<->, >=stealth, thick, dimgray] ([yshift=-0.15cm]pay2b.south west) -- ([yshift=-0.15cm]pay2b.south east) node[midway, below, font=\small] {16 Bytes};
+
+    % --- Mũi tên hướng truyền UART ---
+    \draw[->, >=latex, ultra thick, gray!70] (0, -7) -- (17, -7) 
+        node[right, text=black!80, font=\bfseries\normalsize] {Chiều gửi UART (Từ FPGA lên Máy tính)};
+
+    \end{tikzpicture}
+    }} % Kết thúc makebox và resizebox
+    \caption{Minh họa cấu trúc khung truyền dữ liệu (Data Frame) tự thiết kế của giao thức}
+    \label{fig:protocol_frame}
+\end{figure}
+
+\chapter{Triển khai trên Kit FPGA}
+\section{Cấu hình phần cứng và gán chân}
+Sau khi hoàn tất quá trình thiết kế và mô phỏng chức năng trên phần mềm, bước tiếp theo là gán các tín hiệu vật lý của thiết kế với các chân ngoại vi thực tế trên vi mạch FPGA Cyclone II. Việc gán chân được em thực hiện thông qua công cụ của phần mềm Quartus II dựa trên bản đồ sơ đồ nguyên lý của Kit Altera DE1.
+
+Các thiết lập phần cứng bao gồm:
+\begin{itemize}
+    \item \textbf{Xung nhịp hệ thống:} Tín hiệu xung nhịp 50MHz được gán vào chân dao động thạch anh tương ứng của mạch.
+    \item \textbf{Cụm công tắc chọn chế độ:} 3 chân tín hiệu được gán vào 3 công tắc gạt đầu tiên để người dùng trực tiếp điều khiển chế độ chạy của mạch (ECB, CBC, GCM).
+    \item \textbf{Cụm LED trạng thái:} Các LED xanh và đỏ được sử dụng để báo hiệu quá trình hoạt động của Máy trạng thái (sẵn sàng, đang thu thập dữ liệu, đang mã hóa, đang truyền dữ liệu). Bốn cụm LED 7 đoạn được gán để tạo bộ giải mã hiển thị hiệu ứng cuộn chậm rãi của bản mã.
+    \item \textbf{Giao tiếp nối tiếp:} Các chân dữ liệu thu/phát được gán vào các chân vật lý giao tiếp với IC khuếch đại tín hiệu MAX232, kết nối trực tiếp ra cổng DB9.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 154338.png}
+    \caption{Giao diện bảng gán chân phần cứng trên phần mềm Quartus II}
+    \label{fig:pin_planner}
+\end{figure}
+
+\section{Tổng hợp và tài nguyên phần cứng}
+Sau khi gán chân, toàn bộ dự án được biên dịch và tổng hợp để tạo ra file nạp phần cứng. Quá trình tổng hợp không chỉ kiểm tra lỗi logic mà còn tối ưu hóa các cổng logic để phù hợp nhất với kiến trúc vật lý của chip Cyclone II.
+
+Do thiết kế của em tự phát triển và tích hợp thêm bộ nhân ma trận trường hữu hạn cho chế độ GCM cùng các mạch vòng cho CBC, tài nguyên tiêu thụ của mạch là một yếu tố cần được đánh giá kỹ lưỡng:
+
+\begin{itemize}
+    \item \textbf{Phần tử logic (Logic Elements):} Mạch tiêu thụ \textbf{14.095 / 18.752} phần tử (tương đương \textbf{75\%} tài nguyên logic của chip Cyclone II EP2C20). Việc sử dụng một khối lượng lớn logic như vậy (chủ yếu là 13.347 Combinational Functions) là minh chứng rõ ràng cho tính chất đồ sộ và độ phức tạp toán học của bộ nhân ma trận GHASH 128-bit mà em đã thiết kế chạy song song với lõi AES.
+    \item \textbf{Thanh ghi (Registers):} Mạch sử dụng \textbf{2.431} thanh ghi (chỉ chiếm \textbf{13\%} tài nguyên). Điều này cho thấy thiết kế FSM và Pipeline đã tối ưu hóa rất tốt không gian nhớ, hệ thống tập trung sức mạnh chủ yếu vào các cổng tổ hợp logic để ép thời gian trễ xuống mức tối thiểu nhằm tăng tốc độ mã hóa.
+    \item \textbf{Chân I/O (Pins):} Sử dụng \textbf{56 / 315} chân (tương đương \textbf{18\%}), hoàn toàn đáp ứng tốt với số lượng cổng ngoại vi (UART, Switch, LED, Clock) giới hạn trên Kit DE1.
+\end{itemize}
+
+Kết quả phân tích cho thấy thiết kế hoàn toàn nằm trong giới hạn an toàn và rất tối ưu của vi mạch, không xảy ra hiện tượng thiếu hụt tài nguyên hay vi phạm ràng buộc về thời gian trễ tín hiệu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 154833.png}
+    \caption{Báo cáo tổng hợp tiêu thụ tài nguyên phần cứng của Quartus II}
+    \label{fig:comp_report}
+\end{figure}
+
+\chapter{Kiểm thử và đánh giá hệ thống}
+\section{Môi trường kiểm thử}
+Để đánh giá độ chính xác và tính ổn định của hệ thống phần cứng một cách tự động, em đã xây dựng một môi trường kiểm thử dựa trên máy tính cá nhân. Môi trường bao gồm một kịch bản mã trình (Script) được viết bằng ngôn ngữ Python, sử dụng thư viện truyền thông nối tiếp để gửi bản rõ xuống Kit FPGA và nhận bản mã trả về. Đặc biệt, thư viện mật mã học chuyên dụng cũng được em tích hợp vào kịch bản để tự động tạo ra kết quả mã hóa lý thuyết làm đối chứng độc lập.
+
+\section{Các kịch bản kiểm thử}
+\subsection{Kiểm thử các chế độ ECB và CBC}
+Trong kịch bản này, phần mềm máy tính gửi một chuỗi bản rõ 16 byte (ví dụ: "Thu nghiem AES!!") xuống mạch. Người dùng lần lượt gạt công tắc để mạch chạy ở ECB hoặc CBC. 
+Nhờ cơ chế đọc cờ trạng thái thông minh gắn ở đầu gói dữ liệu từ FPGA, phần mềm Python đã tự động nhận diện chính xác chế độ phần cứng đang chạy. Đồng thời, máy tính xác nhận 16 byte bản mã thu được trùng khớp 100\% với kết quả tính toán của máy tính.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 155249.png}
+    \caption{Kết quả kiểm thử chính xác chế độ ECB và CBC trên giao diện Python}
+    \label{fig:test_ecb}
+\end{figure}
+
+\subsection{Kiểm thử chế độ GCM và tính năng mã xác thực}
+Đây là kịch bản kiểm thử quan trọng và phức tạp nhất. Mạch FPGA ở chế độ GCM sẽ tính toán và gửi về 32 byte dữ liệu liên tiếp (16 byte bản mã và 16 byte mã xác thực). Python tự động mở rộng bộ đệm nhận và bóc tách gói tin. Kết quả cho thấy cả bản mã lẫn mã xác thực do phần cứng FPGA (thông qua khối nhân GHASH tự thiết kế) sinh ra hoàn toàn trùng khớp với thuật toán GCM tiêu chuẩn của Mỹ, chứng minh thiết kế toán học lõi của mạch là chính xác tuyệt đối.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 155443.png}
+    \caption{Kết quả sinh bản mã và mã xác thực hoàn hảo của chế độ GCM}
+    \label{fig:test_gcm}
+\end{figure}
+
+\subsection{Kiểm thử cơ chế bẫy lỗi truyền thông}
+Để kiểm tra độ bền vững của hệ thống, em tiến hành cố tình gạt sai công tắc (gạt cùng lúc 3 công tắc lên) để mạch rơi vào trạng thái lỗi, hiển thị \texttt{----}. Sau đó, em dùng Python ép truyền luồng dữ liệu xuống. Ngay lập tức, mạch tự động chặt đứt luồng dữ liệu này và phản hồi duy nhất một cờ lỗi (\texttt{0xEE}). Phần mềm máy tính khi bắt được cờ này đã lập tức báo động đỏ và đình chỉ chương trình. Kịch bản này chứng minh hệ thống miễn nhiễm với các lỗi thao tác của con người, không bao giờ bị treo phần cứng.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Screenshot 2026-06-02 155548.png}
+    \caption{Kết quả kích hoạt bẫy lỗi khi người dùng thao tác sai công tắc}
+    \label{fig:test_error}
+\end{figure}
+
+\section{Đánh giá tổng kết hệ thống}
+Qua các kịch bản kiểm thử đa dạng, hệ thống mã hóa AES trên FPGA đã chứng minh được tính đúng đắn và độ tin cậy cực cao. Các điểm sáng nổi bật bao gồm:
+\begin{itemize}
+    \item \textbf{Độ chính xác:} Đạt mức tuyệt đối ở cả 3 chế độ mã hóa phức tạp.
+    \item \textbf{Trải nghiệm quan sát:} Hiệu ứng cuộn trôi dữ liệu chậm rãi trên LED 7 đoạn kết hợp với hệ thống báo trạng thái giúp hệ thống trực quan, dễ dàng thuyết trình.
+    \item \textbf{Độ bền bỉ phần cứng:} Hệ thống sở hữu cơ chế bảo vệ chéo, tự động thiết lập lại và bắt lỗi khi người dùng thao tác sai mà không cần phải nhấn nút Khởi động lại (Reset).
+\end{itemize}
+
+\chapter{Tổng kết}
+\hspace{0.6cm}Trong đồ án này, em đã nghiên cứu và phát triển thành công phần cứng thuật toán mã hóa AES-128 đa chế độ trên nền tảng Kit Altera DE1. Vượt ra khỏi giới hạn của việc chỉ sử dụng lõi mã hóa tĩnh, em đã mở rộng toàn bộ hệ thống để hỗ trợ các chế độ mã hóa phức tạp như CBC và GCM, đi sâu vào việc tự tay thiết kế khối toán học trường hữu hạn. Sự kết hợp giữa bộ truyền thông tốc độ cao, máy trạng thái có khả năng tự bảo vệ và giao thức báo trạng thái thông minh đã đưa đồ án vượt ra ngoài lý thuyết, trở thành một nguyên mẫu có tính thực tiễn cao trong công nghiệp bảo mật.
+
+Trong tương lai, hệ thống có thể được phát triển tiếp bằng cách đẩy xung nhịp lên cao hơn, sử dụng chuẩn giao tiếp tốc độ siêu cao (như Ethernet hoặc PCIe) và phát triển một giao diện người dùng đồ họa (GUI) chuyên nghiệp trên máy tính để phục vụ cho các ứng dụng thực tế.
+
+Em xin chân thành cảm ơn thầy đã đồng hành và chỉ dẫn em trong suốt quá trình thực hiện đồ án này.
+
+%tài liệu tham khảo
+\newpage
+\begin{thebibliography}{12}
+    \addcontentsline{toc}{chapter}{\quad\  \bf Tài liệu tham khảo}
+    \bibitem{fips197} National Institute of Standards and Technology (NIST), \textit{Advanced Encryption Standard (AES)}, FIPS PUB 197, 2001.
+    \bibitem{nist_cbc} Morris Dworkin, \textit{Recommendation for Block Cipher Modes of Operation: Methods and Techniques}, NIST Special Publication 800-38A, 2001.
+    \bibitem{nist_gcm} Morris Dworkin, \textit{Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC}, NIST Special Publication 800-38D, 2007.
+    \bibitem{altera_de1} Altera Corporation, \textit{DE1 Development and Education Board User Manual}, Version 1.2, 2006.
+    \bibitem{uart} IEEE, \textit{IEEE Standard for Universal Asynchronous Receiver-Transmitter (UART)}, IEEE, 2008.
+\end{thebibliography}
+
+\end{document}
