@@ -1,6 +1,14 @@
 import serial
 import time
 import binascii
+from Crypto.Cipher import AES
+
+# ==========================================
+# Cấu hình Khóa và IV khớp với phần cứng FPGA
+# ==========================================
+AES_KEY = bytes.fromhex("2b7e151628aed2a6abf7158809cf4f3c")
+GCM_IV  = bytes.fromhex("9313225df88406e555909c5aff5269aa")
+CBC_IV  = GCM_IV + bytes.fromhex("00000000")
 
 # ==========================================
 # Cấu hình Cổng COM (Hãy sửa lại cho đúng với máy tính của bạn)
@@ -59,18 +67,54 @@ try:
         
         if mode == 1:
             print("[+] THÀNH CÔNG (Chế độ ECB - Giao thức phần cứng)!")
-            print(f"[+] Ciphertext (Hex): {binascii.hexlify(data).decode('utf-8')}")
+            hw_cipher = data
+            print(f"    - HW Ciphertext: {binascii.hexlify(hw_cipher).decode('utf-8').upper()}")
+            
+            # Software Verification
+            cipher = AES.new(AES_KEY, AES.MODE_ECB)
+            sw_cipher = cipher.encrypt(plaintext)
+            if hw_cipher == sw_cipher:
+                print("    -> [VERIFIED] Kết quả phần cứng khớp 100% với phần mềm (PyCryptodome)!")
+            else:
+                print(f"    -> [FAILED] Kết quả mong đợi : {binascii.hexlify(sw_cipher).decode('utf-8').upper()}")
+                
         elif mode == 2:
             print("[+] THÀNH CÔNG (Chế độ CBC - Giao thức phần cứng)!")
-            print(f"[+] Ciphertext (Hex): {binascii.hexlify(data).decode('utf-8')}")
+            hw_cipher = data
+            print(f"    - HW Ciphertext: {binascii.hexlify(hw_cipher).decode('utf-8').upper()}")
+            
+            # Software Verification
+            cipher = AES.new(AES_KEY, AES.MODE_CBC, iv=CBC_IV)
+            sw_cipher = cipher.encrypt(plaintext)
+            if hw_cipher == sw_cipher:
+                print("    -> [VERIFIED] Kết quả phần cứng khớp 100% với phần mềm (PyCryptodome)!")
+            else:
+                print(f"    -> [FAILED] Kết quả mong đợi : {binascii.hexlify(sw_cipher).decode('utf-8').upper()}")
+                
         elif mode == 3:
             print("[+] THÀNH CÔNG (Chế độ GCM - Giao thức phần cứng)!")
-            print(f"[+] Ciphertext (Hex): {binascii.hexlify(data[:16]).decode('utf-8')}")
-            if len(data) >= 32:
-                print(f"[+] Auth Tag   (Hex): {binascii.hexlify(data[16:32]).decode('utf-8')}")
+            hw_cipher = data[:16]
+            hw_tag = data[16:32] if len(data) >= 32 else b''
+            print(f"    - HW Ciphertext: {binascii.hexlify(hw_cipher).decode('utf-8').upper()}")
+            print(f"    - HW Auth Tag  : {binascii.hexlify(hw_tag).decode('utf-8').upper()}")
+            
+            # Software Verification
+            cipher = AES.new(AES_KEY, AES.MODE_GCM, nonce=GCM_IV)
+            sw_cipher, sw_tag = cipher.encrypt_and_digest(plaintext)
+            
+            match_cipher = (hw_cipher == sw_cipher)
+            match_tag = (hw_tag == sw_tag)
+            
+            if match_cipher and match_tag:
+                print("    -> [VERIFIED] Ciphertext VÀ Auth Tag phần cứng khớp 100% với phần mềm!")
+            else:
+                print("    -> [FAILED] Kết quả KHÔNG khớp!")
+                print(f"       Mong đợi Cipher: {binascii.hexlify(sw_cipher).decode('utf-8').upper()}")
+                print(f"       Mong đợi Tag   : {binascii.hexlify(sw_tag).decode('utf-8').upper()}")
+                
         else:
             print(f"[-] LỖI: Header chế độ không hợp lệ (Mã: {mode})")
-            print(f"[-] Dữ liệu thô nhận được: {binascii.hexlify(ciphertext).decode('utf-8')}")
+            print(f"[-] Dữ liệu thô nhận được: {binascii.hexlify(ciphertext).decode('utf-8').upper()}")
             
     ser.close()
 except serial.SerialException as e:
